@@ -16,6 +16,7 @@ const authService = {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getAuthHeaders(),
         },
         body: JSON.stringify(userData),
       });
@@ -51,6 +52,7 @@ const authService = {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...getAuthHeaders(),
         },
         body: JSON.stringify(credentials),
       });
@@ -99,6 +101,7 @@ const hotelService = {
       }
 
       const data = await response.json();
+      console.log('Réponse getAllHotels:', data);
       return {
         success: data.success,
         data: data.data,
@@ -125,6 +128,7 @@ const hotelService = {
       }
 
       const data = await response.json();
+      console.log('Réponse getHotel:', data);
       return {
         success: data.success,
         data: data.data,
@@ -141,12 +145,13 @@ const hotelService = {
       formData.append('name', hotelData.name);
       formData.append('city', hotelData.city);
       formData.append('country', hotelData.country);
-      formData.append('description', hotelData.description);
+      formData.append('description', hotelData.description || '');
       formData.append('price_per_night', hotelData.price_per_night);
-      
       if (hotelData.image) {
         formData.append('image', hotelData.image);
       }
+
+      console.log('FormData envoyé pour création:', Array.from(formData.entries()));
 
       const response = await fetch(`${API_BASE_URL}/hotels`, {
         method: 'POST',
@@ -171,16 +176,17 @@ const hotelService = {
         }
         throw new Error(`Erreur serveur: ${response.status} ${response.statusText} - ${errorDetail}`);
       }
-      
+
       const data = await response.json();
+      console.log('Réponse createHotel:', data);
       return {
         success: true,
         data: data.data || data,
       };
     } catch (error) {
       console.error('Erreur API createHotel:', error);
-      return { 
-        success: false, 
+      return {
+        success: false,
         error: error.message,
         errors: error.errors || {},
       };
@@ -189,22 +195,45 @@ const hotelService = {
 
   async updateHotel(id, hotelData) {
     try {
-      const formData = new FormData();
-      formData.append('name', hotelData.name);
-      formData.append('city', hotelData.city);
-      formData.append('country', hotelData.country);
-      formData.append('description', hotelData.description);
-      formData.append('price_per_night', hotelData.price_per_night);
-      
+      let response;
       if (hotelData.image) {
+        // Si une image est incluse, utiliser FormData
+        const formData = new FormData();
+        formData.append('name', hotelData.name);
+        formData.append('city', hotelData.city);
+        formData.append('country', hotelData.country);
+        formData.append('description', hotelData.description || '');
+        formData.append('price_per_night', hotelData.price_per_night);
         formData.append('image', hotelData.image);
-      }
 
-      const response = await fetch(`${API_BASE_URL}/hotels/${id}`, {
-        method: 'PUT',
-        headers: getAuthHeaders(),
-        body: formData,
-      });
+        console.log('FormData envoyé pour mise à jour:', Array.from(formData.entries()));
+
+        response = await fetch(`${API_BASE_URL}/hotels/${id}`, {
+          method: 'PUT',
+          headers: getAuthHeaders(),
+          body: formData,
+        });
+      } else {
+        // Sinon, envoyer les données en JSON
+        const jsonData = {
+          name: hotelData.name,
+          city: hotelData.city,
+          country: hotelData.country,
+          description: hotelData.description || '',
+          price_per_night: hotelData.price_per_night,
+        };
+
+        console.log('Données JSON envoyées pour mise à jour:', jsonData);
+
+        response = await fetch(`${API_BASE_URL}/hotels/${id}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            ...getAuthHeaders(),
+          },
+          body: JSON.stringify(jsonData),
+        });
+      }
 
       if (!response.ok) {
         let errorDetail = '';
@@ -223,16 +252,17 @@ const hotelService = {
         }
         throw new Error(`Erreur serveur: ${response.status} ${response.statusText} - ${errorDetail}`);
       }
-      
+
       const data = await response.json();
+      console.log('Réponse updateHotel:', data);
       return {
         success: true,
         data: data.data || data,
       };
     } catch (error) {
       console.error('Erreur API updateHotel:', error);
-      return { 
-        success: false, 
+      return {
+        success: false,
         error: error.message,
         errors: error.errors || {},
       };
@@ -255,6 +285,7 @@ const hotelService = {
       }
 
       const data = await response.json();
+      console.log('Réponse deleteHotel:', data);
       return {
         success: data.success,
         message: data.message,
